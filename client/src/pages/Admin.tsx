@@ -224,16 +224,31 @@ function FamilyCard({
         </form>
 
         {user.role === "guest" ? (
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={() => {
-              if (!window.confirm(`¿Borrar la cuenta de ${user.displayName}?`)) return;
-              void onRun(() => api(`/api/admin/users/${user.id}`, { method: "DELETE" }));
-            }}
-          >
-            Borrar esta cuenta
-          </Button>
+          <div className="flex flex-col gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                if (!window.confirm(`¿Reiniciar la cuenta de ${user.displayName}? Va a cargar de nuevo el WhatsApp, el email y a quién le escribe. Se borran los mensajes de esta cuenta. El usuario y la contraseña quedan.`)) return;
+                void onRun(async () => {
+                  await api(`/api/admin/users/${user.id}/restart`, { method: "POST" });
+                  onNotice(`${user.displayName} puede entrar de nuevo y completar los datos`);
+                });
+              }}
+            >
+              Reiniciar esta cuenta
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => {
+                if (!window.confirm(`¿Borrar la cuenta de ${user.displayName}?`)) return;
+                void onRun(() => api(`/api/admin/users/${user.id}`, { method: "DELETE" }));
+              }}
+            >
+              Borrar esta cuenta
+            </Button>
+          </div>
         ) : null}
       </div>
     </details>

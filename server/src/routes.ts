@@ -675,6 +675,38 @@ router.delete(
 );
 
 router.post(
+  "/admin/users/:id/restart",
+  requireUser,
+  requireAdmin,
+  asyncRoute(async (req, res) => {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(404).json({ error: "No encontramos la cuenta" });
+    }
+    const user = await User.findById(req.params.id);
+    if (!user) return res.status(404).json({ error: "No encontramos la cuenta" });
+    if (user.role === "admin") {
+      return res.status(400).json({ error: "La cuenta de administrador no se reinicia por acá" });
+    }
+
+    const people = await Person.find({ userId: user._id });
+    const personIds = people.map((person) => person._id);
+    const messages = await Message.find({
+      $or: [{ senderPersonId: { $in: personIds } }, { recipientPersonId: { $in: personIds } }],
+    }).select("_id");
+    const messageIds = messages.map((message) => message._id);
+    await MessageImage.deleteMany({ messageId: { $in: messageIds } });
+    await Message.deleteMany({ _id: { $in: messageIds } });
+    if (personIds.length) {
+      await Person.updateMany({ _id: { $in: personIds } }, { $unset: { recipientPersonId: 1 } });
+    }
+    user.phone = "";
+    user.email = "";
+    await user.save();
+    return res.json({ ok: true });
+  }),
+);
+
+router.post(
   "/admin/children",
   requireUser,
   requireAdmin,

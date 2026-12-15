@@ -1,4 +1,4 @@
-import { ImagePlus, Share2, X } from "lucide-react";
+import { Eye, EyeOff, ImagePlus, Share2, X } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { api, shrinkImage, type ChatMessage, type Portal, type PortalPerson } from "../lib/api.ts";
 import { Shell } from "../components/Shell.tsx";
@@ -221,6 +221,23 @@ function Delivery({ delivery }: { delivery: ChatMessage["delivery"] }) {
   return <p className="mt-2 text-xs font-bold text-ink/50">{parts.join(" · ")}</p>;
 }
 
+function SecretName({ name }: { name: string }) {
+  const [visible, setVisible] = useState(false);
+  return (
+    <div className="flex items-center gap-2">
+      <p className="font-display text-2xl font-bold">{visible ? name : "••••••"}</p>
+      <button
+        type="button"
+        className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-blush text-ink"
+        onClick={() => setVisible((current) => !current)}
+        aria-label={visible ? "Ocultar el nombre" : "Ver el nombre"}
+      >
+        {visible ? <EyeOff size={18} /> : <Eye size={18} />}
+      </button>
+    </div>
+  );
+}
+
 function Composer({ person, onSent }: { person: PortalPerson; onSent: () => Promise<void> }) {
   const [text, setText] = useState("");
   const [file, setFile] = useState<File | null>(null);
@@ -229,20 +246,7 @@ function Composer({ person, onSent }: { person: PortalPerson; onSent: () => Prom
   const [notice, setNotice] = useState("");
   const [pending, setPending] = useState(false);
   const target = person.recipient?.displayName ?? "alguien";
-
-  if (!person.recipient?.canReceive) {
-    return (
-      <Card>
-        <p className="text-sm font-extrabold text-ink/60">
-          {person.kind === "adult" ? "Le escribís a" : `${person.displayName} le escribe a`}
-        </p>
-        <p className="font-display text-2xl font-bold">{target}</p>
-        <p className="mt-2 text-ink/70">
-          La cuenta de {target} todavía no tiene WhatsApp y email. Cuando estén cargados, vas a poder escribirle.
-        </p>
-      </Card>
-    );
-  }
+  const heading = person.kind === "adult" ? "Le escribís a" : `${person.displayName} le escribe a`;
 
   useEffect(() => {
     return () => {
@@ -289,14 +293,24 @@ function Composer({ person, onSent }: { person: PortalPerson; onSent: () => Prom
     }
   }
 
+  if (!person.recipient?.canReceive) {
+    return (
+      <Card>
+        <p className="text-sm font-extrabold text-ink/60">{heading}</p>
+        <SecretName name={target} />
+        <p className="mt-2 text-ink/70">
+          Esta cuenta todavía no tiene WhatsApp y email. Cuando estén cargados, vas a poder escribirle.
+        </p>
+      </Card>
+    );
+  }
+
   return (
     <Card>
       <form onSubmit={submit} className="flex flex-col gap-3">
         <div>
-          <p className="text-sm font-extrabold text-ink/60">
-            {person.kind === "adult" ? "Le escribís a" : `${person.displayName} le escribe a`}
-          </p>
-          <p className="font-display text-2xl font-bold">{target}</p>
+          <p className="text-sm font-extrabold text-ink/60">{heading}</p>
+          <SecretName name={target} />
         </div>
         <TextArea
           placeholder="Un mensaje corto, como un tuit"
