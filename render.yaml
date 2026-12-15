@@ -2,8 +2,8 @@ services:
   - type: web
     name: amigo-invisible
     runtime: node
-    buildCommand: npm install --prefix client && npm install --prefix server && npm run build
-    startCommand: npm run start --prefix server
+    buildCommand: npm install --include=dev && npm run build
+    startCommand: npm start
     envVars:
       - key: NODE_ENV
         value: production
