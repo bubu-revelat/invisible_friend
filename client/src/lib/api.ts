@@ -34,7 +34,7 @@ export type PersonOption = {
 };
 
 export type PortalPerson = PersonOption & {
-  recipient: { id: string; displayName: string } | null;
+  recipient: { id: string; displayName: string; canReceive: boolean } | null;
   inbox: ChatMessage[];
   sent: ChatMessage[];
 };

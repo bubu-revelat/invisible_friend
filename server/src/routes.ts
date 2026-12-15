@@ -86,6 +86,10 @@ const phoneSchema = z
   .refine((value) => value.replace(/\D/g, "").length >= 8, "El WhatsApp es muy corto");
 const emailSchema = z.string().trim().email("El email no es válido").max(120);
 
+function hasContact(user: { phone?: string; email?: string } | null | undefined) {
+  return Boolean(user?.phone?.trim() && user?.email?.trim());
+}
+
 async function nameTaken(name: string, exceptPersonId?: string) {
   const wanted = foldName(name);
   const people = await Person.find().select("displayName");
@@ -101,9 +105,10 @@ function idOf(value: unknown) {
 async function loadPortal(user: UserDoc) {
   const [people, operators] = await Promise.all([
     Person.find().sort({ displayName: 1 }),
-    User.find().select("displayName"),
+    User.find().select("displayName phone email"),
   ]);
   const operatorName = new Map(operators.map((item) => [String(item._id), item.displayName]));
+  const canReceive = new Map(operators.map((item) => [String(item._id), hasContact(item)]));
   const byId = new Map(people.map((person) => [String(person._id), person]));
   const taken = new Set(
     people
@@ -158,7 +163,13 @@ async function loadPortal(user: UserDoc) {
       const personId = String(person._id);
       return {
         ...card(person),
-        recipient: recipient ? { id: String(recipient._id), displayName: recipient.displayName } : null,
+        recipient: recipient
+          ? {
+              id: String(recipient._id),
+              displayName: recipient.displayName,
+              canReceive: canReceive.get(String(recipient.userId)) === true,
+            }
+          : null,
         inbox: messages
           .filter((message) => String(message.recipientPersonId) === personId)
           .map(inboxMessage),
@@ -357,6 +368,19 @@ router.post(
     }
     if (!sender.recipientPersonId) {
       return res.status(400).json({ error: "Primero elegí a quién le escribe" });
+    }
+
+    const senderUser = await User.findById(req.user!.id);
+    if (!hasContact(senderUser)) {
+      return res.status(400).json({ error: "Primero guardá tu WhatsApp y tu email" });
+    }
+    const recipientPerson = await Person.findById(sender.recipientPersonId);
+    const recipientUser = recipientPerson ? await User.findById(recipientPerson.userId) : null;
+    if (!hasContact(recipientUser)) {
+      const name = recipientPerson?.displayName || "Esa persona";
+      return res.status(400).json({
+        error: `La cuenta de ${name} todavía no tiene WhatsApp y email. Cuando estén cargados, vas a poder escribirle.`,
+      });
     }
 
     const message = await Message.create({

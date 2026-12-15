@@ -156,6 +156,20 @@ function Composer({ person, onSent }: { person: PortalPerson; onSent: () => Prom
   const [pending, setPending] = useState(false);
   const target = person.recipient?.displayName ?? "alguien";
 
+  if (!person.recipient?.canReceive) {
+    return (
+      <Card>
+        <p className="text-sm font-extrabold text-ink/60">
+          {person.kind === "adult" ? "Le escribís a" : `${person.displayName} le escribe a`}
+        </p>
+        <p className="font-display text-2xl font-bold">{target}</p>
+        <p className="mt-2 text-ink/70">
+          La cuenta de {target} todavía no tiene WhatsApp y email. Cuando estén cargados, vas a poder escribirle.
+        </p>
+      </Card>
+    );
+  }
+
   useEffect(() => {
     return () => {
       if (preview) URL.revokeObjectURL(preview);
