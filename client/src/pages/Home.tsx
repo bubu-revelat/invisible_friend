@@ -1,4 +1,4 @@
-import { ImagePlus, X } from "lucide-react";
+import { ImagePlus, Share2, X } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { api, shrinkImage, type ChatMessage, type Portal, type PortalPerson } from "../lib/api.ts";
 import { Shell } from "../components/Shell.tsx";
@@ -87,6 +87,7 @@ export function Home({
               key={message.id}
               message={message}
               label={active.kind === "adult" ? "Tu amigo invisible" : `Amigo invisible de ${active.displayName}`}
+              childName={active.kind === "child" ? active.displayName : null}
             />
           ))
         )}
@@ -115,7 +116,75 @@ export function Home({
   );
 }
 
-function Incoming({ message, label }: { message: ChatMessage; label: string }) {
+function shareCopy(childName: string | null, message: ChatMessage) {
+  const arrived = childName ? `A ${childName} le llegó` : "Me llegó";
+  const from = childName ? "de su amigo invisible" : "de mi amigo invisible";
+  const text = message.text.trim();
+  if (text) return `${arrived} esto ${from}:\n\n"${text}"`;
+  return `${arrived} una foto ${from}.`;
+}
+
+function whatsappUrl(text: string) {
+  return `https://wa.me/?text=${encodeURIComponent(text)}`;
+}
+
+async function shareIncoming(childName: string | null, message: ChatMessage) {
+  const text = shareCopy(childName, message);
+  if (!navigator.share) {
+    window.open(whatsappUrl(text), "_blank", "noopener,noreferrer");
+    return;
+  }
+
+  let file: File | null = null;
+  if (message.hasImage) {
+    const response = await fetch(`/api/messages/${message.id}/image`, { credentials: "include" });
+    if (response.ok) {
+      const blob = await response.blob();
+      const type = blob.type || "image/jpeg";
+      const extension = type.includes("png") ? "png" : type.includes("webp") ? "webp" : "jpg";
+      file = new File([blob], `amigo-invisible.${extension}`, { type });
+    }
+  }
+
+  const payload: ShareData = { text };
+  if (file && navigator.canShare?.({ files: [file] })) payload.files = [file];
+
+  if (navigator.share) {
+    try {
+      await navigator.share(payload);
+      return;
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") return;
+    }
+  }
+
+  window.open(whatsappUrl(text), "_blank", "noopener,noreferrer");
+}
+
+function Incoming({
+  message,
+  label,
+  childName,
+}: {
+  message: ChatMessage;
+  label: string;
+  childName: string | null;
+}) {
+  const [sharing, setSharing] = useState(false);
+  const [shareError, setShareError] = useState("");
+
+  async function onShare() {
+    setSharing(true);
+    setShareError("");
+    try {
+      await shareIncoming(childName, message);
+    } catch {
+      setShareError("No se pudo compartir");
+    } finally {
+      setSharing(false);
+    }
+  }
+
   return (
     <Card className="border-l-4 border-l-gold">
       <p className="text-xs font-extrabold uppercase tracking-wide text-coral">{label}</p>
@@ -124,6 +193,11 @@ function Incoming({ message, label }: { message: ChatMessage; label: string }) {
         <img src={`/api/messages/${message.id}/image`} alt="" className="mt-3 w-full rounded-2xl" />
       ) : null}
       <p className="mt-2 text-xs font-bold text-ink/45">{formatWhen(message.createdAt)}</p>
+      <Button type="button" variant="outline" size="sm" className="mt-3" disabled={sharing} onClick={() => void onShare()}>
+        <Share2 size={16} />
+        {sharing ? "Abriendo…" : "Compartir por WhatsApp"}
+      </Button>
+      <ErrorText>{shareError}</ErrorText>
     </Card>
   );
 }
