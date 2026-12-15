@@ -1,0 +1,35 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Baloo 2", "Nunito", sans-serif;
+  --font-sans: "Nunito", sans-serif;
+  --color-ink: #1c2430;
+  --color-coral: #ff4d57;
+  --color-gold: #f0b429;
+  --color-pine: #178a56;
+  --color-cream: #fff6ee;
+  --color-blush: #ffe8e6;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  color: var(--color-ink);
+  background:
+    radial-gradient(circle at 0% 0%, #ffe7b8 0, transparent 42%),
+    radial-gradient(circle at 100% 0%, #ffd5d8 0, transparent 38%),
+    var(--color-cream);
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}

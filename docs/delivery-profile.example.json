@@ -1,0 +1,26 @@
+{
+  "id": "amigo-invisible:bubu",
+  "source": "amigo-invisible",
+  "customerId": "bubu",
+  "enabled": true,
+  "email": {
+    "smtpHost": "smtp.ionos.com",
+    "smtpPort": 587,
+    "smtpSecure": false,
+    "smtpUser": "amigo_invisible@revelat.ca",
+    "smtpPassEnv": "SMTP_PASS_AMIGO",
+    "fromAddress": "amigo_invisible@revelat.ca",
+    "fromName": "Amigo Invisible"
+  },
+  "whatsapp": {
+    "phoneNumberIdEnv": "WA_PHONE_ID_SIGA",
+    "tokenEnv": "WA_TOKEN_SIGA",
+    "templateName": "system_event",
+    "templateLanguage": "en"
+  },
+  "brand": {
+    "productLabel": "Amigo Invisible",
+    "ctaLabel": "Ver el mensaje",
+    "primaryColor": "#FF4D57"
+  }
+}
