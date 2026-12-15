@@ -40,6 +40,7 @@ const messageSchema = new Schema(
     recipientPersonId: { type: Schema.Types.ObjectId, ref: "Person", required: true, index: true },
     text: { type: String, default: "" },
     hasImage: { type: Boolean, default: false },
+    shareToken: { type: String, unique: true, sparse: true },
     delivery: {
       whatsapp: { type: channelSchema, required: true },
       email: { type: channelSchema, required: true },
@@ -83,6 +84,7 @@ export type MessageDoc = mongoose.Document & {
   recipientPersonId: Types.ObjectId;
   text: string;
   hasImage: boolean;
+  shareToken?: string;
   delivery: { whatsapp: ChannelResult; email: ChannelResult };
   createdAt: Date;
 };

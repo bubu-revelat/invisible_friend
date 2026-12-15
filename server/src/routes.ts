@@ -1,4 +1,5 @@
 import bcrypt from "bcryptjs";
+import { randomBytes } from "node:crypto";
 import type { NextFunction, Request, Response } from "express";
 import { Router } from "express";
 import mongoose from "mongoose";
@@ -170,19 +171,36 @@ async function loadPortal(user: UserDoc) {
   };
 }
 
-function outboundBody(text: string, hasImage: boolean) {
+function newShareToken() {
+  return randomBytes(24).toString("base64url");
+}
+
+function shareLink(token: string) {
+  return `${config.publicUrl}/m/${token}`;
+}
+
+function outboundBody(text: string, hasImage: boolean, link: string) {
   const clean = text.trim();
-  const photoLine = `También hay una foto en la app: ${config.publicUrl}`;
-  if (clean && hasImage) return `${clean} ${photoLine}`;
+  if (clean && hasImage) return `${clean} También hay una foto: ${link}`;
   if (clean) return clean;
-  return `Te dejó una foto. Abrila en la app: ${config.publicUrl}`;
+  return `Te dejó una foto. Abrila acá: ${link}`;
+}
+
+async function ensureShareToken(message: MessageDoc) {
+  if (message.shareToken) return message.shareToken;
+  message.shareToken = newShareToken();
+  await message.save();
+  return message.shareToken;
 }
 
 async function deliver(message: MessageDoc, onlyMissing = false) {
+  const token = await ensureShareToken(message);
+  const link = shareLink(token);
   const recipient = await Person.findById(message.recipientPersonId);
   const operator = recipient ? await User.findById(recipient.userId) : null;
   const title = recipient ? `Para ${recipient.displayName}` : "Tu amigo invisible";
-  const body = outboundBody(message.text, message.hasImage);
+  const body = outboundBody(message.text, message.hasImage, link);
+  const imageUrl = message.hasImage ? `${config.publicUrl}/api/share/${token}/image` : undefined;
   const base = String(message._id);
 
   let whatsapp: ChannelResult = !operator?.phone
@@ -193,6 +211,8 @@ async function deliver(message: MessageDoc, onlyMissing = false) {
         phone: operator.phone,
         title,
         body,
+        link,
+        imageUrl,
       });
 
   let email: ChannelResult = !operator?.email
@@ -203,6 +223,8 @@ async function deliver(message: MessageDoc, onlyMissing = false) {
         email: operator.email,
         title,
         body,
+        link,
+        imageUrl,
       });
 
   if (onlyMissing && message.delivery?.whatsapp?.status === "sent") whatsapp = message.delivery.whatsapp;
@@ -342,6 +364,7 @@ router.post(
       recipientPersonId: sender.recipientPersonId,
       text,
       hasImage: Boolean(file),
+      shareToken: newShareToken(),
       delivery: {
         whatsapp: { status: "skipped", detail: "" },
         email: { status: "skipped", detail: "" },
@@ -363,6 +386,41 @@ router.post(
 
     const delivery = await deliver(message);
     return res.status(201).json({ notice: deliveryNotice(delivery) });
+  }),
+);
+
+function validShareToken(value: string) {
+  return /^[A-Za-z0-9_-]{16,128}$/.test(value);
+}
+
+router.get(
+  "/share/:token",
+  asyncRoute(async (req, res) => {
+    const token = String(req.params.token || "");
+    if (!validShareToken(token)) return res.status(404).json({ error: "No encontramos ese mensaje" });
+    const message = await Message.findOne({ shareToken: token });
+    if (!message) return res.status(404).json({ error: "No encontramos ese mensaje" });
+    const recipient = await Person.findById(message.recipientPersonId);
+    return res.json({
+      title: recipient ? `Para ${recipient.displayName}` : "Tu amigo invisible",
+      text: message.text,
+      hasImage: message.hasImage,
+    });
+  }),
+);
+
+router.get(
+  "/share/:token/image",
+  asyncRoute(async (req, res) => {
+    const token = String(req.params.token || "");
+    if (!validShareToken(token)) return res.status(404).end();
+    const message = await Message.findOne({ shareToken: token });
+    if (!message?.hasImage) return res.status(404).end();
+    const image = await MessageImage.findOne({ messageId: message._id });
+    if (!image) return res.status(404).end();
+    res.setHeader("Content-Type", image.contentType);
+    res.setHeader("Cache-Control", "public, max-age=86400");
+    return res.send(image.data);
   }),
 );
 

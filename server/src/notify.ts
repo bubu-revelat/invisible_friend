@@ -28,7 +28,8 @@ function errorDetail(data: unknown, fallback: string) {
 /**
  * Same contract SIGA uses: POST /v1/notifications.
  * WhatsApp fills the system_event template with title, body and timestamp.
- * Email uses the title, the body, and content.structured.links.ctaUrl.
+ * Email uses the title, the body, content.structured.links.ctaUrl,
+ * and content.structured.imageUrl when there is a photo.
  */
 export async function sendNotification(input: {
   idempotencyKey: string;
@@ -37,6 +38,8 @@ export async function sendNotification(input: {
   email?: string;
   title: string;
   body: string;
+  link: string;
+  imageUrl?: string;
 }): Promise<ChannelResult> {
   if (!notificationsConfigured()) {
     return { status: "skipped", detail: "El servicio de avisos no está configurado" };
@@ -53,7 +56,8 @@ export async function sendNotification(input: {
       body: templateText(input.body),
       structured: {
         timestamp: new Date().toISOString(),
-        links: { ctaUrl: config.publicUrl },
+        links: { ctaUrl: input.link },
+        ...(input.imageUrl ? { imageUrl: input.imageUrl } : {}),
       },
     },
     locale: "es",

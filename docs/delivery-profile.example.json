@@ -21,6 +21,9 @@
   "brand": {
     "productLabel": "Amigo Invisible",
     "ctaLabel": "Ver el mensaje",
-    "primaryColor": "#FF4D57"
+    "primaryColor": "#FF4D57",
+    "logoUrl": "https://invisible-friend-5vvv.onrender.com/logo.jpg",
+    "logoMaxHeight": 120,
+    "showMeta": false
   }
 }

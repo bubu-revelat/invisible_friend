@@ -7,6 +7,7 @@ import { Assign } from "./pages/Assign.tsx";
 import { Contact } from "./pages/Contact.tsx";
 import { Home } from "./pages/Home.tsx";
 import { Login } from "./pages/Login.tsx";
+import { MessageLink } from "./pages/MessageLink.tsx";
 
 function usePortal() {
   const [portal, setPortal] = useState<Portal | null>(null);
@@ -92,6 +93,7 @@ export default function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/admin" element={<AdminScreen />} />
+        <Route path="/m/:token" element={<MessageLink />} />
         <Route path="*" element={<PlayerScreen />} />
       </Routes>
     </BrowserRouter>
