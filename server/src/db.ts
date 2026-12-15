@@ -96,7 +96,9 @@ export const MessageImage = mongoose.model(
 );
 
 export async function connectDb() {
-  await mongoose.connect(config.mongoUri);
+  // Render often dials Atlas over IPv6. Atlas answers that with a TLS
+  // internal error unless ::/0 is allowed. IPv4 is covered by 0.0.0.0/0.
+  await mongoose.connect(config.mongoUri, { family: 4 });
 }
 
 export async function ensureAdmin() {

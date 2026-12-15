@@ -53,3 +53,5 @@ El secreto SMTP va en la variable `SMTP_PASS_AMIGO` de ese servicio, no en este 
 ## Render
 
 El archivo `render.yaml` levanta un solo servicio. En el panel hay que completar las variables de `.env.example`. `APP_PUBLIC_URL` y `CLIENT_ORIGIN` son la URL de Render, por ejemplo `https://amigo-invisible.onrender.com`.
+
+En Atlas, Network Access tiene que incluir `0.0.0.0/0`. Render no tiene una IP fija, y sin esa entrada el cluster corta el handshake TLS.
