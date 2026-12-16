@@ -15,8 +15,9 @@
   "whatsapp": {
     "phoneNumberIdEnv": "WA_PHONE_ID_SIGA",
     "tokenEnv": "WA_TOKEN_SIGA",
-    "templateName": "system_event",
-    "templateLanguage": "en"
+    "templateName": "amigo_invisible",
+    "templateLanguage": "es_AR",
+    "bodyFields": ["recipientName", "body"]
   },
   "brand": {
     "productLabel": "Amigo Invisible",

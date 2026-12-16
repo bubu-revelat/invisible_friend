@@ -222,6 +222,7 @@ async function deliver(message: MessageDoc, onlyMissing = false) {
         phone: operator.phone,
         title,
         body,
+        recipientName: recipient?.displayName || "alguien",
         link,
         imageUrl,
       });

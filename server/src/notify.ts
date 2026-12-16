@@ -38,6 +38,7 @@ export async function sendNotification(input: {
   email?: string;
   title: string;
   body: string;
+  recipientName?: string;
   link: string;
   imageUrl?: string;
 }): Promise<ChannelResult> {
@@ -56,6 +57,7 @@ export async function sendNotification(input: {
       body: templateText(input.body),
       structured: {
         timestamp: new Date().toISOString(),
+        ...(input.recipientName ? { recipientName: templateText(input.recipientName) } : {}),
         links: { ctaUrl: input.link },
         ...(input.imageUrl ? { imageUrl: input.imageUrl } : {}),
       },
